@@ -112,6 +112,13 @@ jobs:
             "$target" "${{ matrix.release }}" "$sysroot" > "$linker"
           chmod +x "$linker"
           export "CARGO_TARGET_$(echo "$target" | tr a-z- A-Z_)_LINKER=$linker"
+          # Set the C compiler for ring's build script so its assembly is compiled
+          # with the correct FreeBSD target rather than the host Linux ABI.
+          cc=$RUNNER_TEMP/target-cc
+          printf '#!/bin/sh\nexec clang --target=%s --sysroot=%s "$@"\n' \
+            "$target" "$sysroot" > "$cc"
+          chmod +x "$cc"
+          export "CC_$(echo "$target" | tr a-z- A-Z_)=$cc"
           cargo build --release --target "$target"
           install -D -m 0755 "$CARGO_TARGET_DIR/$target/release/$BIN" "build/$BIN"
           file "build/$BIN"

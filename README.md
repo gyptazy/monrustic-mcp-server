@@ -18,8 +18,14 @@ The MCP server of [Monrustic](https://monrustic.net), a lightweight monitoring s
 - [Features](#features)
 - [How it works](#how-it-works)
 - [Installation](#installation)
-  - [From Source](#from-source)
+  - [Debian Repository](#debian-repository)
+  - [Debian Package](#debian-package)
+  - [RedHat Package](#redhat-package)
+  - [FreeBSD Package](#freebsd-package)
   - [Manual Installation](#manual-installation)
+  - [Container Image](#container-image)
+  - [From Source](#from-source)
+  - [Package Contents](#package-contents)
 - [Configure](#configure)
   - [Creating an API Key](#creating-an-api-key)
   - [Using in MCP Clients](#using-in-mcp-clients)
@@ -54,23 +60,82 @@ Monrustic Server :8080
 ```
 
 ## Installation
+Every [release](https://github.com/gyptazy/monrustic-mcp-server/releases) provides packages for x86_64 and aarch64, a tarball with the binary, and FreeBSD packages. The Linux binaries need glibc 2.28 or newer: Debian 10+, Ubuntu 20.04+, RHEL / Rocky / AlmaLinux 8+.
+
+### Debian Repository
+The official Monrustic Debian packages are shipped via the [gyptazy.com](https://gyptazy.com) open-source solutions repository. You can add the repository and install the packages by running the following commands:
+
+```sh
+# Add the official gyptazy.com repository
+curl https://git.gyptazy.com/api/packages/gyptazy/debian/repository.key -o /etc/apt/keyrings/gyptazy.asc
+echo "deb [signed-by=/etc/apt/keyrings/gyptazy.asc] https://packages.gyptazy.com/api/packages/gyptazy/debian trixie main" | sudo tee -a /etc/apt/sources.list.d/gyptazy.list
+apt-get update
+
+# Install Monrustic MCP server
+apt-get install -y monrustic-mcp-server
+```
+
+### Debian Package
+```sh
+wget https://github.com/gyptazy/monrustic-mcp-server/releases/download/v<VERSION>/monrustic-mcp-server_<VERSION>-1_amd64.deb
+apt-get -y install ./monrustic-mcp-server_<VERSION>-1_amd64.deb
+```
+
+### RedHat Package
+```sh
+wget https://github.com/gyptazy/monrustic-mcp-server/releases/download/v<VERSION>/monrustic-mcp-server-<VERSION>-1.x86_64.rpm
+dnf install ./monrustic-mcp-server-<VERSION>-1.x86_64.rpm
+```
+
+### FreeBSD Package
+There is a package per FreeBSD major version and architecture (amd64, aarch64); pkg only installs the one built for the running major version and architecture:
+
+```sh
+fetch https://github.com/gyptazy/monrustic-mcp-server/releases/download/v<VERSION>/monrustic-mcp-server-<VERSION>-freebsd14-amd64.pkg
+pkg add ./monrustic-mcp-server-<VERSION>-freebsd14-amd64.pkg
+```
+
+### Manual Installation
+When running the Monrustic MCP server on a system that is not officially supported and packaged, you can perform a manual installation. Therefore, simply grab the generic `monrustic-mcp-server-<VERSION>-x86_64-linux.tar.gz` archive and run the following commands:
+
+```sh
+wget https://github.com/gyptazy/monrustic-mcp-server/releases/download/v<VERSION>/monrustic-mcp-server-<VERSION>-x86_64-linux.tar.gz
+tar xfvz monrustic-mcp-server-<VERSION>-x86_64-linux.tar.gz
+cd monrustic-mcp-server-<VERSION>
+install -m 0755 monrustic-mcp-server /usr/local/bin/
+```
+
+No configuration file is needed. All options are passed as command-line flags or environment variables (see [Configure](#configure)).
+
+### Container Image
+The official Monrustic MCP server container image is available for amd64 and arm64 at the following registry:
+
+```
+packages.gyptazy.com/gyptazy/monrustic-mcp-server:latest
+```
+
+Run it with `-i` (interactive) so the MCP client can communicate via stdio:
+
+```sh
+docker run --rm -i \
+  -e MONRUSTIC_URL=http://monitoring.example.com:8080 \
+  -e MONRUSTIC_API_KEY=mrk_... \
+  packages.gyptazy.com/gyptazy/monrustic-mcp-server:latest
+```
 
 ### From Source
 ```sh
 cargo build --release
 ```
 
-The binary is `target/release/monrustic-mcp-server`. Rust 1.75 or newer is required.
+The binary is `target/release/monrustic-mcp-server`. After building, follow the instructions from the manual installation chapter. Packages are built with [cargo-deb](https://github.com/kornelski/cargo-deb) and [cargo-generate-rpm](https://github.com/cat-in-136/cargo-generate-rpm) (`cargo deb`, `cargo generate-rpm`), the FreeBSD package on FreeBSD with `sh packaging/freebsd/build-pkg.sh` after `cargo build --release`.
 
-### Manual Installation
-Copy the binary to a location in your `PATH`:
+### Package Contents
+The following file is shipped by the Monrustic MCP server packages:
 
-```sh
-cargo build --release
-install -m 0755 target/release/monrustic-mcp-server /usr/local/bin/
-```
-
-No configuration file is needed. All options are passed as command-line flags or environment variables (see [Configure](#configure)).
+| Path (Linux) | Path (FreeBSD) | Content |
+|---|---|---|
+| `/usr/bin/monrustic-mcp-server` | `/usr/local/bin/monrustic-mcp-server` | the MCP server |
 
 ## Configure
 
