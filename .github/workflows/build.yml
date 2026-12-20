@@ -114,9 +114,12 @@ jobs:
           export "CARGO_TARGET_$(echo "$target" | tr a-z- A-Z_)_LINKER=$linker"
           # Set the C compiler for ring's build script so its assembly is compiled
           # with the correct FreeBSD target rather than the host Linux ABI.
+          # Use the versioned triple (matching the linker) so clang sets ELFOSABI_FREEBSD
+          # correctly. -march=armv8-a suppresses ISA-extension .note.gnu.property sections
+          # that lld rejects as incompatible with FreeBSD's Scrt1.o.
           cc=$RUNNER_TEMP/target-cc
-          printf '#!/bin/sh\nexec clang --target=%s --sysroot=%s "$@"\n' \
-            "$target" "$sysroot" > "$cc"
+          printf '#!/bin/sh\nexec clang --target=%s%s --sysroot=%s -march=armv8-a "$@"\n' \
+            "$target" "${{ matrix.release }}" "$sysroot" > "$cc"
           chmod +x "$cc"
           export "CC_$(echo "$target" | tr a-z- A-Z_)=$cc"
           cargo build --release --target "$target"
