@@ -107,21 +107,15 @@ jobs:
           mkdir -p "$sysroot"
           curl -sfL "https://download.freebsd.org/releases/$dist/${{ matrix.release }}-RELEASE/base.txz" \
             | tar -xJf - -C "$sysroot" ./lib ./usr/lib ./usr/include
-          linker=$RUNNER_TEMP/cc
+          # One wrapper serves as both the C compiler (for ring's assembly) and the linker.
+          # The cc crate looks up CC_<target> with dashes→underscores but no uppercasing,
+          # so CC_aarch64_unknown_freebsd (lowercase) is required — not CC_AARCH64_UNKNOWN_FREEBSD.
+          cc=$RUNNER_TEMP/cc
           printf '#!/bin/sh\nexec clang --target=%s%s --sysroot=%s -fuse-ld=lld "$@"\n' \
-            "$target" "${{ matrix.release }}" "$sysroot" > "$linker"
-          chmod +x "$linker"
-          export "CARGO_TARGET_$(echo "$target" | tr a-z- A-Z_)_LINKER=$linker"
-          # Set the C compiler for ring's build script so its assembly is compiled
-          # with the correct FreeBSD target rather than the host Linux ABI.
-          # Use the versioned triple (matching the linker) so clang sets ELFOSABI_FREEBSD
-          # correctly. -march=armv8-a suppresses ISA-extension .note.gnu.property sections
-          # that lld rejects as incompatible with FreeBSD's Scrt1.o.
-          cc=$RUNNER_TEMP/target-cc
-          printf '#!/bin/sh\nexec clang --target=%s%s --sysroot=%s -march=armv8-a "$@"\n' \
             "$target" "${{ matrix.release }}" "$sysroot" > "$cc"
           chmod +x "$cc"
-          export "CC_$(echo "$target" | tr a-z- A-Z_)=$cc"
+          export "CARGO_TARGET_$(echo "$target" | tr a-z- A-Z_)_LINKER=$cc"
+          export "CC_$(echo "$target" | tr - _)=$cc"
           cargo build --release --target "$target"
           install -D -m 0755 "$CARGO_TARGET_DIR/$target/release/$BIN" "build/$BIN"
           file "build/$BIN"
