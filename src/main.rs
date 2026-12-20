@@ -8,6 +8,7 @@ use rmcp::{ServiceExt, transport::stdio};
 #[derive(Parser)]
 #[command(
     name = "monrustic-mcp-server",
+    version,
     about = "MCP server for the Monrustic monitoring platform",
     long_about = "Exposes the Monrustic REST API as MCP tools so that AI assistants can \
         query and manage monitored hosts, services, downtimes, and alerts.\n\n\
